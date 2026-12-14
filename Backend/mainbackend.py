@@ -1,12 +1,15 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Literal
-from playlistSorter import PlaylistSorter
-from pydantic import BaseModel
+from fastapi import FastAPI;
+from fastapi.middleware.cors import CORSMiddleware;
+from pydantic import BaseModel;
+from typing import Literal;
+from playlistSorter import PlaylistSorter;
+from pydantic import BaseModel;
+import os;
+from google import genai;
 #COMMAND AND HAS TO BE IN THE BACKEND: python -m uvicorn mainbackend:app --reload --host 127.0.0.1 --port 8000
 # Create the FastAPI application
-app = FastAPI()
+
+client = genai.Client(api_key=os.environ["PUT API KEY HERE"])
 
 # Allow JavaScript to communicate with Python
 app.add_middleware(
@@ -49,7 +52,25 @@ class SortRequest(BaseModel):
 # SORT PLAYLIST
 # =====================================
 
-@app.post("/api/sort")
+@app.post("/api/chat")
+def chat(request: ChatRequest):
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=request.message,
+        config={
+            "system_instruction": (
+                "You are a friendly music planning assistant. "
+                "Help users describe their desired playlist moods "
+                "and organization preferences. "
+                "Do not claim to have analyzed their Spotify songs."
+            )
+        }
+    )
+
+    return {
+        "reply": response.text or "I couldn't generate a response."
+    }
 def sort_playlist(request: SortRequest):
 
     songs = [
@@ -85,16 +106,12 @@ def chat(request: ChatRequest):
 
     if "workout" in message or "gym" in message:
         reply = "You want an energetic workout playlist!"
-
     elif "chill" in message or "relax" in message:
         reply = "You want a relaxing playlist!"
-
     elif "study" in message:
         reply = "You want music suitable for studying!"
-
     else:
         reply = "Tell me what kind of playlist you want!"
-
     return {
         "reply": reply
     }

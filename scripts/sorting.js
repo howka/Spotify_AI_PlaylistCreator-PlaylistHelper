@@ -29,9 +29,7 @@ let currentPlaylist = null;
 
 window.addEventListener("playlistSelected", (event) => {
     currentPlaylist = event.detail;
-
     console.log("Playlist selected for sorting:", currentPlaylist);
-
     // Clear the previous sorting preview
     sortingPreview.replaceChildren();
 });

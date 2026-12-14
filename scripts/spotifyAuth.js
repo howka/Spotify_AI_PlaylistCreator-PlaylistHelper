@@ -34,13 +34,10 @@ function clearTokens() {
 
 function saveTokens(data) {
     storage.setItem("spotify_access_token", data.access_token);
-
     if (data.refresh_token) {
         storage.setItem("spotify_refresh_token", data.refresh_token);
     }
-
     const expiresAt = Date.now() + data.expires_in * 1000;
-
     storage.setItem("spotify_expires_at", expiresAt);
 }
 
@@ -66,9 +63,7 @@ function generateRandomString(length) {
 
 async function generateCodeChallenge(verifier) {
     const data = new TextEncoder().encode(verifier);
-
     const digest = await crypto.subtle.digest("SHA-256", data);
-
     return btoa(
         String.fromCharCode(...new Uint8Array(digest))
     )
@@ -149,9 +144,7 @@ async function loginWithSpotify() {
     }
 
     const verifier = generateRandomString(64);
-
     const challenge = await generateCodeChallenge(verifier);
-
     const state = generateRandomString(32);
 
     storage.setItem("spotify_verifier", verifier);
@@ -232,7 +225,6 @@ async function refreshAccessToken() {
 
     refreshPromise = (async () => {
         const refreshToken = storage.getItem("spotify_refresh_token");
-
         if (!refreshToken) {
             clearTokens();
             throw new Error("Your session expired. Please connect again.");
@@ -244,19 +236,13 @@ async function refreshAccessToken() {
                 refresh_token: refreshToken,
                 client_id: clientId
             });
-
             saveTokens(data);
-
             return data.access_token;
         } catch (error) {
-            if (
-                error.message.includes("invalid_grant") ||
-                error.message.includes("invalid_client")
-            ) {
+            if (error.message.includes("invalid_grant") || error.message.includes("invalid_client")) 
+            {
                 clearTokens();
-                throw new Error(
-                    "Spotify authorization expired. Please connect again."
-                );
+                throw new Error("Spotify authorization expired. Please connect again.");
             }
 
             throw error;
@@ -325,9 +311,7 @@ async function initializeSpotify() {
 
     try {
         await handleSpotifyRedirect();
-
         const token = await getAccessToken();
-
         updateUI(Boolean(token));
 
         if (token) {
@@ -336,14 +320,11 @@ async function initializeSpotify() {
 
     } catch (error) {
         console.error("Spotify authentication:", error);
-
         spotifyStatus.textContent = error.message;
-
         loginButton.hidden = false;
         logoutButton.hidden = true;
     }
 }
-
 initializeSpotify();
 checkBackend().catch(() => {
     console.log("Python backend is currently unavailable.");

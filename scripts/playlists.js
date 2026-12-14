@@ -3,6 +3,14 @@ import { getAccessToken } from "./spotifyAuth.js";
 const playlistContainer = document.getElementById("savedPlaylists");
 const playlistTemplate = document.getElementById("playlistTemplate");
 
+// SELECTED PLAYLIST ELEMENTS
+const selectedPlaylistSection = document.getElementById("selectedPlaylistSection");
+const selectedPlaylistName = document.getElementById("selectedPlaylistName");
+const selectedPlaylistCount = document.getElementById("selectedPlaylistCount");
+const playlistSongs = document.getElementById("playlistSongs");
+const songTemplate = document.getElementById("songTemplate");
+let selectionVersion = 0;
+
 let selectedPlaylist = null;
 
 // Fetch all playlists
@@ -63,9 +71,7 @@ async function spotifyRequest(url, token) {
         ) {
             if (attempt < 3) {
                 const retryAfter = response.headers.get("Retry-After");
-
                 let delay = 1000 * (2 ** attempt);
-
                 if (response.status === 429 && retryAfter) {
                     const seconds = Number(retryAfter);
 
@@ -93,8 +99,6 @@ async function spotifyRequest(url, token) {
             `Spotify returned HTTP ${response.status}`;
 
         if (response.status === 401) throw new Error("Spotify authentication failed. Please reconnect.");
-        
-
         if (response.status === 403)  throw new Error(`Spotify denied access: ${message}`);
         
 
@@ -127,10 +131,7 @@ function createPlaylistCard(playlist) {
 
     // Playlist information
     name.textContent = playlist.name;
-
-    tracks.textContent = playlist.items
-        ? `${playlist.items.total} items`
-        : "Item count unavailable";
+    tracks.textContent = playlist.items ? `${playlist.items.total} items` : "Item count unavailable";
 
     // Playlist image
     if (playlist.images && playlist.images.length > 0) {
@@ -162,20 +163,16 @@ function createPlaylistCard(playlist) {
         const card = button.closest(".playlistCard");
         card.classList.add("selected");
 
-
         // Show selected playlist section
         selectedPlaylistSection.hidden = false;
         selectedPlaylistName.textContent = playlist.name;
         selectedPlaylistCount.textContent = "Loading songs...";
         playlistSongs.replaceChildren();
 
-
         try {
             const songs = await getPlaylistSongs(playlist.id);
             // Ignore older requests if another playlist was selected
-            if (currentSelection !== selectionVersion) {
-                return;
-            }
+            if (currentSelection !== selectionVersion) return;
 
             displaySongs(songs);
 
@@ -184,9 +181,7 @@ function createPlaylistCard(playlist) {
 
         } catch (error) {
 
-            if (currentSelection !== selectionVersion) {
-                return;
-            }
+            if (currentSelection !== selectionVersion) return;
 
             console.error("Error fetching songs:", error);
             selectedPlaylistCount.textContent = "Unable to load songs.";
@@ -219,17 +214,6 @@ export function clearPlaylists() {
     selectedPlaylistCount.textContent = "";
     selectedPlaylistSection.hidden = true;
 }
-// =====================================
-// SELECTED PLAYLIST ELEMENTS
-// =====================================
-
-const selectedPlaylistSection = document.getElementById("selectedPlaylistSection");
-const selectedPlaylistName = document.getElementById("selectedPlaylistName");
-const selectedPlaylistCount = document.getElementById("selectedPlaylistCount");
-const playlistSongs = document.getElementById("playlistSongs");
-const songTemplate = document.getElementById("songTemplate");
-let selectionVersion = 0;
-
 
 // =====================================
 // FETCH PLAYLIST SONGS
