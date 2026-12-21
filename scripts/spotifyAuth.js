@@ -5,7 +5,7 @@ import { checkBackend } from "./backendApi.js";
 import { loadPlaylists, clearPlaylists } from "./playlists.js";
 const clientId = "2fcf61f304a94287b7ee3147951a0c88"; //Take this out when Publishing
 
-const redirectUri = "http://127.0.0.1:5500/";
+const redirectUri = "https://howka.github.io/Spotify_AI_PlaylistCreator-PlaylistHelper/";
 
 const scopes = [
     "playlist-read-private",
