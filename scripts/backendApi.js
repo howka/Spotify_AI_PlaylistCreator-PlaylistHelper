@@ -1,4 +1,4 @@
-const BACKEND_URL = "https://howka.github.io/Spotify_AI_PlaylistCreator-PlaylistHelper/";
+const BACKEND_URL = "https://spotify-ai-playlistcreator-playlisthelper.onrender.com";
 
 export async function checkBackend() {
     try {
