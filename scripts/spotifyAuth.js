@@ -3,7 +3,7 @@
 // =====================================
 import { checkBackend } from "./backendApi.js";
 import { loadPlaylists, clearPlaylists } from "./playlists.js";
-const clientId = "2fcf61f304a94287b7ee3147951a0c88"; //Take this out when Publishing
+const clientId = "09f709cfd2e248afb1b095f20beaaea4"; //Take this out when Publishing
 
 const redirectUri = "https://howka.github.io/Spotify_AI_PlaylistCreator-PlaylistHelper/";
 
