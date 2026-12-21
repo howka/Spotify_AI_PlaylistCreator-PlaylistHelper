@@ -7,26 +7,7 @@ from google import genai
 from google.genai import types
 import os
 
-class ChatSong(BaseModel):
-    id: str | None = None
-    uri: str
-    name: str
-    artists: list[str]
-    album: str
-    release_date: str
-    duration_ms: int
-    explicit: bool
 
-
-class PlaylistContext(BaseModel):
-    id: str
-    name: str
-    songs: list[ChatSong]
-
-
-class ChatRequest(BaseModel):
-    message: str
-    playlist: PlaylistContext | None = None
 
 
 # Add it here
@@ -35,28 +16,6 @@ class AIChatResponse(BaseModel):
     offer_create: bool = False
     playlist_name: str | None = None
     track_uris: list[str] = Field(default_factory=list)
-
-
-class Song(BaseModel):
-    name: str
-    artist: str
-    duration: int
-    release_date: str
-
-app = FastAPI()
-
-client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"]
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
-)
-
 
 # Models must be defined before endpoints use them.
 class ChatSong(BaseModel):
@@ -96,6 +55,24 @@ class SortRequest(BaseModel):
         "duration",
         "release_date"
     ]
+
+app = FastAPI()
+
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"]
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500", "https://howka.github.io"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+
 
 
 @app.get("/api/health")
