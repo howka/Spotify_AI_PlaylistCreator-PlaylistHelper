@@ -12,6 +12,7 @@ const songTemplate = document.getElementById("songTemplate");
 let selectionVersion = 0;
 
 let selectedPlaylist = null;
+let playlist_Link = null;
 
 // Fetch all playlists
 export async function loadPlaylists() {
@@ -41,7 +42,6 @@ export async function loadPlaylists() {
         playlistContainer.textContent = error.message;
     }
 }
-
 // Request data with error handling and bounded retries
 async function spotifyRequest(url, token) {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -105,7 +105,6 @@ async function spotifyRequest(url, token) {
         throw new Error(message);
     }
 }
-
 // Display the playlists
 function displayPlaylists(playlists) {
     playlistContainer.replaceChildren();
@@ -118,6 +117,68 @@ function displayPlaylists(playlists) {
     playlists.forEach(playlist => {
         createPlaylistCard(playlist);
     });
+}
+export async function createSpotifyPlaylist(
+    playlistName,
+    trackUris
+) {
+    const token = await getAccessToken();
+
+    if (!token) {
+        throw new Error("Please reconnect to Spotify.");
+    }
+
+    // Create the empty playlist
+    const createResponse = await fetch(
+        "https://api.spotify.com/v1/me/playlists",
+        {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: playlistName,
+                description: "Created by Spotify AI",
+                public: false
+            })
+        }
+    );
+
+    if (!createResponse.ok) {
+        throw new Error(
+            `Could not create playlist: ${createResponse.status}`
+        );
+    }
+
+    const newPlaylist = await createResponse.json();
+
+    // Spotify allows up to 100 items per request
+    for (let index = 0; index < trackUris.length; index += 100) {
+        const uriBatch = trackUris.slice(index, index + 100);
+
+        const addResponse = await fetch(
+            `https://api.spotify.com/v1/playlists/${newPlaylist.id}/items`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    uris: uriBatch
+                })
+            }
+        );
+
+        if (!addResponse.ok) {
+            throw new Error(
+                `Could not add songs: ${addResponse.status}`
+            );
+        }
+    }
+
+    return newPlaylist;
 }
 
 // Create a card using the HTML template
@@ -149,7 +210,8 @@ function createPlaylistCard(playlist) {
             new CustomEvent("playlistSelected", {
                 detail: {
                     id: playlist.id,
-                    name: playlist.name
+                    name: playlist.name,
+                    link: playlist.external_urls?.spotify || ""
                 }
             })
         );
@@ -168,9 +230,33 @@ function createPlaylistCard(playlist) {
         selectedPlaylistName.textContent = playlist.name;
         selectedPlaylistCount.textContent = "Loading songs...";
         playlistSongs.replaceChildren();
+        // Add playlistLink
+        playlist_Link = playlist.external_urls.spotify;
 
         try {
             const songs = await getPlaylistSongs(playlist.id);
+            const tracksForAI = songs
+                        .map(song => song.item)
+                        .filter(track => track?.type === "track")
+                        .map(track => ({
+                            id: track.id,
+                            uri: track.uri,
+                            name: track.name,
+                            artists: track.artists.map(artist => artist.name),
+                            album: track.album?.name || "",
+                            release_date: track.album?.release_date || "",
+                            duration_ms: track.duration_ms,
+                            explicit: track.explicit
+                        }));
+            window.dispatchEvent(
+                new CustomEvent("playlistDataLoaded", {
+                    detail: {
+                        id: playlist.id,
+                        name: playlist.name,
+                        songs: tracksForAI
+                    }
+                })
+            );
             // Ignore older requests if another playlist was selected
             if (currentSelection !== selectionVersion) return;
 
@@ -180,7 +266,6 @@ function createPlaylistCard(playlist) {
             console.log("Songs:", songs);
 
         } catch (error) {
-
             if (currentSelection !== selectionVersion) return;
 
             console.error("Error fetching songs:", error);
@@ -214,13 +299,11 @@ export function clearPlaylists() {
     selectedPlaylistCount.textContent = "";
     selectedPlaylistSection.hidden = true;
 }
-
 // =====================================
 // FETCH PLAYLIST SONGS
 // =====================================
 
 async function getPlaylistSongs(playlistId) {
-
     const songs = [];
 
     let url = `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=50`;

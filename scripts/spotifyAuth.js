@@ -9,7 +9,9 @@ const redirectUri = "http://127.0.0.1:5500/";
 
 const scopes = [
     "playlist-read-private",
-    "playlist-read-collaborative"
+    "playlist-read-collaborative",
+    "playlist-modify-private",
+    "playlist-modify-public"
 ];
 
 // =====================================

@@ -46,8 +46,7 @@ export async function sortPlaylist(songs, method) {
 // SEND CHAT MESSAGE TO PYTHON
 // =====================================
 
-export async function sendChatMessage(message) {
-
+export async function sendChatMessage(message, playlist) {
     const response = await fetch(
         `${BACKEND_URL}/api/chat`,
         {
@@ -56,20 +55,14 @@ export async function sendChatMessage(message) {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                message: message
+                message,
+                playlist
             })
         }
     );
 
     if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-
-        throw new Error(
-            typeof error.detail === "string"
-                ? error.detail
-                : `Chat request failed: ${response.status}`
-        );
+        throw new Error(`Chat request failed: ${response.status}`);
     }
-
     return await response.json();
 }
